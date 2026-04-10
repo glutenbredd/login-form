@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<head>
+<title>Login</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; }
+input[type=email], input[type=password] {
+  width: 20%; padding: 12px 20px; margin: 8px 0;
+  display: inline-block; border: 1px solid #ccc; box-sizing: border-box;
+}
+button { padding: 8px; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<H1 style="margin-top: 5%; text-align: center;" id="title">Welcome, Please Log In</H1>
+
+<center>
+  
+  <!-- LOGIN FORM -->
+  <div id="loginDiv">
+    <form id="loginForm">
+      <label><b>Email</b></label>
+      <input type="email" name="email" placeholder="Enter Email" required><br>
+      <label><b>Password</b></label>
+      <input type="password" name="psw" placeholder="Enter Password" required><br>
+      <button type="submit">Login</button>
+    </form>
+    <p>Don't have an account? <a href="#" onclick="toggle()">Click Here</a></p>
+  </div>
+
+  <!-- SIGN UP FORM -->
+  <div id="signupDiv" style="display:none;">
+    <form id="signupForm">
+      <label><b>Email</b></label>
+      <input type="email" name="email" placeholder="Enter Email" required><br>
+      <label><b>Password</b></label>
+      <input type="password" name="psw" placeholder="Enter Password" required><br>
+      <button type="submit">Sign Up</button>
+    </form>
+    <p>Already have an account? <a href="#" onclick="toggle()">Click Here</a></p>
+  </div>
+</center>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.0.0/dist/umd/supabase.min.js"></script>
+<script>
+  const { createClient } = window.supabase;
+  const db = createClient(
+    'https://vdgrkginpojyasuxruor.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZkZ3JrZ2lucG9qeWFzdXhydW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NTEzMTcsImV4cCI6MjA5MTAyNzMxN30.pOZIHDEJ6cq08fi-F_U8zEC9wrbzrnXeN8xdVZAjjHM'
+  );
+
+  function toggle() {
+    const isLogin = loginDiv.style.display !== 'none';
+    loginDiv.style.display = isLogin ? 'none' : '';
+    signupDiv.style.display = isLogin ? '' : 'none';
+    title.textContent = isLogin ? 'Welcome, Please Sign Up' : 'Welcome, Please Log In';
+  }
+
+  signupForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const { error } = await db.auth.signUp({
+      email: this.email.value,
+      password: this.psw.value
+    });
+    if (error) alert('Error: ' + error.message);
+    else { alert('Registered! Please Log In!'); toggle(); }
+  };
+
+  loginForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const { data, error } = await db.auth.signInWithPassword({
+      email: this.email.value,
+      password: this.psw.value
+    });
+    if (error || !data.user) { alert('Invalid email or password.'); return; }
+
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+    sessionStorage.setItem('userEmail', data.user.email);
+    sessionStorage.setItem('greeting', greeting);
+    window.location.href = 'form.html';
+  };
+</script>
+
+</body>
+</html>

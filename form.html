@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Information & Feedback Form</title>
+</head>
+<body>
+
+  <!-- Greetings + Logout -->
+  <div style="text-align:right; padding: 10px 20px;">
+    <span id="greetingText" style="margin-right: 12px; font-weight: bold;"></span>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Body of the Form page-->
+  <h3 align="center">Student Information & Feedback Form</h3>
+
+  <b>Full Name:</b><br>
+  <input type="text" id="name"><br><br>
+
+  <b>Email:</b><br>
+  <input type="text" id="email"><br><br>
+
+  <b>Contact Number</b><br>
+  <input type="text" id="contact"><br><br>
+
+  <b>Gender</b><br>
+  <input type="radio" name="gender" value="Male"> Male
+  <input type="radio" name="gender" value="Female"> Female
+  <input type="radio" name="gender" value="Prefer not to say"> Prefer not to say<br><br>
+
+  <b>Course:</b><br>
+  <select id="course">
+    <option>BSCOMPE</option>
+    <option>BSCS</option>
+    <option>BSIT</option>
+    <option>BSCE</option>
+  </select><br><br>
+
+  <b>What device do you use most?</b><br>
+  <input type="checkbox" name="device" value="Mobile Phone"> Mobile Phone<br>
+  <input type="checkbox" name="device" value="Laptop"> Laptop<br>
+  <input type="checkbox" name="device" value="Tablet/iPad"> Tablet/iPad<br>
+  <input type="checkbox" name="device" value="Desktop Computer"> Desktop Computer<br><br>
+
+  <b>Do you allow apps to access your personal data?</b>
+  <small>*If yes, it asks what type of personal data (Contacts, Microphone, Camera, Location)</small><br>
+  <input type="radio" name="data" value="Yes"> Yes
+  <input type="radio" name="data" value="No"> No
+  <input type="radio" name="data" value="Sometimes"> Sometimes<br><br>
+
+  <b>Why is personal data security important?</b><br>
+  <textarea id="reason" rows="4" cols="50"></textarea><br><br>
+
+  <button onclick="submitForm()">Submit</button>
+  <button onclick="clear2()">Clear</button>
+  <button onclick="show()">Display Output</button><br><br>
+
+  <b>Submitted Information</b><br>
+  <textarea id="output" rows="4" cols="50" readonly style="display:none"></textarea>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.0.0/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    // Guard: redirect if not logged in
+    const userEmail = sessionStorage.getItem('userEmail');
+    const greeting  = sessionStorage.getItem('greeting');
+    if (!userEmail) window.location.href = 'login.html';
+
+    document.getElementById('greetingText').textContent = greeting + ', ' + userEmail + '!';
+
+    // Supabase Required Script
+    const { createClient } = window.supabase;
+    const db = createClient(
+      'https://vdgrkginpojyasuxruor.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZkZ3JrZ2lucG9qeWFzdXhydW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NTEzMTcsImV4cCI6MjA5MTAyNzMxN30.pOZIHDEJ6cq08fi-F_U8zEC9wrbzrnXeN8xdVZAjjHM'
+    );
+
+    // EmailJS Send Email
+    emailjs.init('Zx_aaMjwnbv68wQjd');
+
+    let submittedData = null;
+
+    async function submitForm() {
+      const formData = {
+        name:         document.getElementById('name').value,
+        email:        document.getElementById('email').value,
+        contact:      document.getElementById('contact').value,
+        gender:       document.querySelector('input[name=gender]:checked')?.value || '',
+        course:       document.getElementById('course').value,
+        devices:      [...document.querySelectorAll('input[name=device]:checked')].map(d => d.value).join(', '),
+        data_access:  document.querySelector('input[name=data]:checked')?.value || '',
+        reason:       document.getElementById('reason').value,
+        submitted_by: userEmail
+      };
+
+      // 1. Save to Supabase table sql
+      const { error } = await db.from('student_forms').insert([formData]);
+      if (error) { alert('Save error: ' + error.message); return; }
+
+      // 2. Send email via EmailJS
+      const now = new Date();
+      const time = now.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+      try {
+        await emailjs.send('service_hawwbhi', 'template_cpzcnxb', {
+          to_email: formData.email,
+          name:     formData.name,
+          time:     time,
+          message:  formData.reason
+        });
+        alert('Submitted! Email sent to ' + formData.email);
+      } catch (err) {
+        alert('Saved to database, but email failed: ' + JSON.stringify(err));
+      }
+
+      submittedData = formData;
+    }
+
+    function clear2() {
+      document.querySelectorAll('input, textarea, select').forEach(e => {
+        if (e.type === 'checkbox' || e.type === 'radio') e.checked = false;
+        else e.value = '';
+      });
+      document.getElementById('output').style.display = 'none';
+      submittedData = null;
+    }
+
+    function show() {
+      if (!submittedData) { alert('Submit first!'); return; }
+      const o = submittedData;
+      document.getElementById('output').style.display = 'block';
+      document.getElementById('output').value =
+        `Name: ${o.name}\nEmail: ${o.email}\nContact: ${o.contact}\nGender: ${o.gender}\nCourse: ${o.course}\nDevices: ${o.devices}\nData Access: ${o.data_access}\nSecurity: ${o.reason}`;
+    }
+    // logout 
+    function logout() {
+      db.auth.signOut();
+      sessionStorage.clear();
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>
